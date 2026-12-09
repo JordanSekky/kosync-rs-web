@@ -2,9 +2,15 @@ import { A } from "@solidjs/router";
 import { For, Show } from "solid-js";
 import type { ProgressEntryResponse } from "~/client";
 import { bookLabel, formatPercent } from "~/lib/format";
+import CopyProgressButton from "./CopyProgress";
 import Time from "./Time";
 
-export default function ProgressTable(props: { entries: ProgressEntryResponse[]; showUser?: boolean }) {
+export default function ProgressTable(props: {
+  entries: ProgressEntryResponse[];
+  showUser?: boolean;
+  /** Adds a button to copy each entry to another document, and is called after a copy */
+  onCopied?: (copy: ProgressEntryResponse) => void;
+}) {
   const showUser = () => props.showUser ?? true;
 
   return (
@@ -19,6 +25,11 @@ export default function ProgressTable(props: { entries: ProgressEntryResponse[];
             <th>Book</th>
             <th>Progress</th>
             <th>Device</th>
+            <Show when={props.onCopied}>
+              <th>
+                <span class="sr-only">Actions</span>
+              </th>
+            </Show>
           </tr>
         </thead>
         <tbody>
@@ -59,6 +70,13 @@ export default function ProgressTable(props: { entries: ProgressEntryResponse[];
                 <td class="whitespace-nowrap">
                   <span title={entry.device_id ?? undefined}>{entry.device}</span>
                 </td>
+                <Show when={props.onCopied}>
+                  {onCopied => (
+                    <td class="text-right">
+                      <CopyProgressButton entry={entry} onCopied={onCopied()} />
+                    </td>
+                  )}
+                </Show>
               </tr>
             )}
           </For>

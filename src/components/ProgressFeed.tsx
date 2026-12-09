@@ -1,4 +1,5 @@
 import { Match, Show, Switch } from "solid-js";
+import type { ProgressEntryResponse } from "~/client";
 import type { createProgressPages } from "~/lib/progress";
 import { EmptyState, ErrorAlert, Loading } from "./Feedback";
 import ProgressTable from "./ProgressTable";
@@ -6,7 +7,18 @@ import ProgressTable from "./ProgressTable";
 export type ProgressPages = ReturnType<typeof createProgressPages>;
 
 /** Paged progress history with its loading, error and empty states */
-export default function ProgressFeed(props: { pages: ProgressPages; showUser?: boolean; filtered?: boolean }) {
+export default function ProgressFeed(props: {
+  pages: ProgressPages;
+  showUser?: boolean;
+  filtered?: boolean;
+  /** Called after an entry was copied; the feed itself always reloads */
+  onCopied?: (copy: ProgressEntryResponse) => void;
+}) {
+  const copied = (copy: ProgressEntryResponse) => {
+    props.pages.refresh();
+    props.onCopied?.(copy);
+  };
+
   return (
     <div class="space-y-3">
       <Show when={props.pages.error()}>
@@ -16,7 +28,7 @@ export default function ProgressFeed(props: { pages: ProgressPages; showUser?: b
       <Switch>
         <Match when={props.pages.entries().length > 0}>
           <div class="card bg-base-100 border-base-300 border">
-            <ProgressTable entries={props.pages.entries()} showUser={props.showUser} />
+            <ProgressTable entries={props.pages.entries()} showUser={props.showUser} onCopied={copied} />
           </div>
           <div class="flex flex-col items-center gap-2">
             <p class="text-base-content/60 text-sm">

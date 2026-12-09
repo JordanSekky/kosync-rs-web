@@ -15,8 +15,13 @@ SolidStart, Solid, Tailwind CSS 4 and daisyUI 5.
 
 Filters live in the URL's search params, so a filtered view can be bookmarked or shared.
 
-The admin API is read-only and has **no authentication**. This UI adds none either, so keep both on a trusted network
-or behind something that authenticates.
+The copy button on a progress entry (in the history tables, a book's readers and a user's books) records that position
+under another document hash for the same user. Use it when a book's hash changed, for instance after its file was
+edited or re-downloaded, so KOReader picks up where the old copy left off. Suggestions come from documents the server
+already knows; a hash it has never seen works too.
+
+The admin API has **no authentication**, and copying progress writes to it. This UI adds no authentication either, so
+keep both on a trusted network or behind something that authenticates.
 
 ## Configuration
 

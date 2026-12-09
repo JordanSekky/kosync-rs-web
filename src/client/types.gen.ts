@@ -26,6 +26,14 @@ export type BookResponse = {
     reader_count: number;
 };
 
+export type CopyProgressRequest = {
+    /**
+     * The document to record the position under. May be the entry's own
+     * document, which makes an older position the latest again.
+     */
+    document: string;
+};
+
 export type DeviceResponse = {
     device: string;
     /**
@@ -186,6 +194,16 @@ export type LogSpan = {
      * For handlers, the name of the function
      */
     name: string;
+};
+
+/**
+ * A struct rather than a bare `i64` so the spec can name the parameter.
+ */
+export type ProgressEntryPath = {
+    /**
+     * The entry to copy
+     */
+    id: number;
 };
 
 export type ProgressEntryResponse = {
@@ -366,6 +384,33 @@ export type ListProgressResponses = {
 };
 
 export type ListProgressResponse2 = ListProgressResponses[keyof ListProgressResponses];
+
+export type CopyProgressData = {
+    body: CopyProgressRequest;
+    path: {
+        /**
+         * The entry to copy
+         */
+        id: number;
+    };
+    query?: never;
+    url: '/progress/{id}/copy';
+};
+
+export type CopyProgressErrors = {
+    /**
+     * The body of every error response.
+     */
+    default: ErrorResponse;
+};
+
+export type CopyProgressError = CopyProgressErrors[keyof CopyProgressErrors];
+
+export type CopyProgressResponses = {
+    200: ProgressEntryResponse;
+};
+
+export type CopyProgressResponse = CopyProgressResponses[keyof CopyProgressResponses];
 
 export type ListBooksData = {
     body?: never;

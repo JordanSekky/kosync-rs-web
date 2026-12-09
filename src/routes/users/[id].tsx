@@ -1,6 +1,7 @@
 import { A, useParams, useSearchParams } from "@solidjs/router";
 import { createMemo, createResource, For, Match, Show, Switch } from "solid-js";
-import { getUser, listBooks, listDevices, listProgress } from "~/client";
+import { type BookResponse, getUser, listBooks, listDevices, listProgress } from "~/client";
+import CopyProgressButton from "~/components/CopyProgress";
 import { Async, EmptyState } from "~/components/Feedback";
 import PageHeader from "~/components/PageHeader";
 import ProgressFeed from "~/components/ProgressFeed";
@@ -35,24 +36,48 @@ function HistoryTab(props: { userId: number }) {
   );
 }
 
-function LatestPercentage(props: { userId: number; document: string }) {
+/** One of the user's books, with where they got to in it */
+function BookRow(props: { userId: number; book: BookResponse; onCopied: () => void }) {
   const [latest] = createResource(
-    () => props.document,
+    () => props.book.document,
     async document => {
       const page = await unwrap(listProgress({ query: { user_id: props.userId, document, limit: 1 } }));
       return page.entries[0] ?? null;
     }
   );
+  const entry = () => (latest.state === "ready" ? latest() : null);
 
   return (
-    <Show when={latest.state === "ready" && latest()} fallback={<span class="text-base-content/40">–</span>}>
-      {entry => (
-        <div class="flex items-center gap-2">
-          <progress class="progress w-20" value={entry().percentage * 100} max="100" />
-          <span class="text-sm tabular-nums">{formatPercent(entry().percentage)}</span>
-        </div>
-      )}
-    </Show>
+    <tr class="hover:bg-base-200">
+      <td class="max-w-80">
+        <A
+          href={`/users/${props.userId}?document=${encodeURIComponent(props.book.document)}`}
+          class="link link-hover block truncate font-medium"
+        >
+          {bookLabel(props.book)}
+        </A>
+        <Show when={props.book.authors}>
+          <div class="text-base-content/60 truncate text-xs">{props.book.authors}</div>
+        </Show>
+      </td>
+      <td>
+        <Show when={entry()} fallback={<span class="text-base-content/40">–</span>}>
+          {entry => (
+            <div class="flex items-center gap-2">
+              <progress class="progress w-20" value={entry().percentage * 100} max="100" />
+              <span class="text-sm tabular-nums">{formatPercent(entry().percentage)}</span>
+            </div>
+          )}
+        </Show>
+      </td>
+      <td class="text-right tabular-nums">{props.book.entry_count}</td>
+      <td>
+        <Time iso={props.book.last_activity_at} />
+      </td>
+      <td class="text-right">
+        <Show when={entry()}>{entry => <CopyProgressButton entry={entry()} onCopied={props.onCopied} />}</Show>
+      </td>
+    </tr>
   );
 }
 
@@ -75,32 +100,14 @@ function BooksTab(props: { userId: number }) {
                     <th>Progress</th>
                     <th class="text-right">Entries</th>
                     <th>Last synced</th>
+                    <th>
+                      <span class="sr-only">Actions</span>
+                    </th>
                   </tr>
                 </thead>
                 <tbody>
                   <For each={data.books}>
-                    {book => (
-                      <tr class="hover:bg-base-200">
-                        <td class="max-w-80">
-                          <A
-                            href={`/users/${props.userId}?document=${encodeURIComponent(book.document)}`}
-                            class="link link-hover block truncate font-medium"
-                          >
-                            {bookLabel(book)}
-                          </A>
-                          <Show when={book.authors}>
-                            <div class="text-base-content/60 truncate text-xs">{book.authors}</div>
-                          </Show>
-                        </td>
-                        <td>
-                          <LatestPercentage userId={props.userId} document={book.document} />
-                        </td>
-                        <td class="text-right tabular-nums">{book.entry_count}</td>
-                        <td>
-                          <Time iso={book.last_activity_at} />
-                        </td>
-                      </tr>
-                    )}
+                    {book => <BookRow userId={props.userId} book={book} onCopied={() => void refetch()} />}
                   </For>
                 </tbody>
               </table>

@@ -1,6 +1,7 @@
 import { A, useParams } from "@solidjs/router";
 import { createMemo, createResource, For, Show } from "solid-js";
 import { listBooks, listProgress, listUsers, type ProgressEntryResponse } from "~/client";
+import CopyProgressButton from "~/components/CopyProgress";
 import { Async } from "~/components/Feedback";
 import PageHeader from "~/components/PageHeader";
 import ProgressFeed from "~/components/ProgressFeed";
@@ -21,7 +22,7 @@ export default function BookPage() {
   );
 
   // Where each reader got to: their newest entry for this document
-  const [readers] = createResource(
+  const [readers, { refetch: refetchReaders }] = createResource(
     () => document(),
     async doc => {
       const { users } = await unwrap(listUsers());
@@ -42,6 +43,13 @@ export default function BookPage() {
 
   const filter = createMemo(() => ({ document: document() }));
   const pages = createProgressPages(filter);
+
+  // A copy to this same document changes who is where; one elsewhere only adds history there
+  const onCopied = (copy: ProgressEntryResponse) => {
+    if (copy.document !== document()) return;
+    void refetch();
+    void refetchReaders();
+  };
 
   return (
     <>
@@ -98,6 +106,9 @@ export default function BookPage() {
                         <th>Progress</th>
                         <th>Device</th>
                         <th>Last synced</th>
+                        <th>
+                          <span class="sr-only">Actions</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -105,7 +116,7 @@ export default function BookPage() {
                         each={data}
                         fallback={
                           <tr>
-                            <td colSpan={4} class="text-base-content/60 text-center">
+                            <td colSpan={5} class="text-base-content/60 text-center">
                               Nobody has synced this book.
                             </td>
                           </tr>
@@ -128,6 +139,15 @@ export default function BookPage() {
                             <td>
                               <Time iso={entry.timestamp} />
                             </td>
+                            <td class="text-right">
+                              <CopyProgressButton
+                                entry={entry}
+                                onCopied={copy => {
+                                  pages.refresh();
+                                  onCopied(copy);
+                                }}
+                              />
+                            </td>
                           </tr>
                         )}
                       </For>
@@ -141,7 +161,7 @@ export default function BookPage() {
 
         <section class="space-y-2">
           <h2 class="text-lg font-semibold">History</h2>
-          <ProgressFeed pages={pages} />
+          <ProgressFeed pages={pages} onCopied={onCopied} />
         </section>
       </div>
     </>

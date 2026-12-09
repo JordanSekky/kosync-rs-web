@@ -259,6 +259,62 @@
         }
       }
     },
+    "/progress/{id}/copy": {
+      "post": {
+        "tags": [
+          "progress"
+        ],
+        "summary": "Copy a progress entry to another document",
+        "description": "Appends the entry's position and percentage to the history of `document`, for the same user, so the next pull of `document` returns it. Use it when a book's hash changed, for instance after its file was edited or replaced. The copy is recorded as pushed now from the device `kosync-admin`, and is not forwarded upstream.",
+        "operationId": "copyProgress",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "description": "The entry to copy",
+            "required": true,
+            "schema": {
+              "description": "The entry to copy",
+              "type": "integer",
+              "format": "int64"
+            },
+            "style": "simple"
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CopyProgressRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "default": {
+            "description": "The body of every error response.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProgressEntryResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/books": {
       "get": {
         "tags": [
@@ -445,6 +501,18 @@
           "reader_count",
           "entry_count",
           "last_activity_at"
+        ]
+      },
+      "CopyProgressRequest": {
+        "type": "object",
+        "properties": {
+          "document": {
+            "description": "The document to record the position under. May be the entry's own\n document, which makes an older position the latest again.",
+            "type": "string"
+          }
+        },
+        "required": [
+          "document"
         ]
       },
       "DeviceResponse": {
@@ -741,6 +809,20 @@
         "required": [
           "name",
           "fields"
+        ]
+      },
+      "ProgressEntryPath": {
+        "description": "A struct rather than a bare `i64` so the spec can name the parameter.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "description": "The entry to copy",
+            "type": "integer",
+            "format": "int64"
+          }
+        },
+        "required": [
+          "id"
         ]
       },
       "ProgressEntryResponse": {

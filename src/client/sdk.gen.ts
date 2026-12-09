@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, ServerSentEventsResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetUserData, GetUserErrors, GetUserResponses, HealthData, HealthErrors, HealthResponses, ListBooksData, ListBooksErrors, ListBooksResponses, ListDevicesData, ListDevicesErrors, ListDevicesResponses, ListProgressData, ListProgressErrors, ListProgressResponses, ListUsersData, ListUsersErrors, ListUsersResponses, StreamLogsData, StreamLogsErrors, StreamLogsResponse, StreamLogsResponses } from './types.gen';
+import type { CopyProgressData, CopyProgressErrors, CopyProgressResponses, GetUserData, GetUserErrors, GetUserResponses, HealthData, HealthErrors, HealthResponses, ListBooksData, ListBooksErrors, ListBooksResponses, ListDevicesData, ListDevicesErrors, ListDevicesResponses, ListProgressData, ListProgressErrors, ListProgressResponses, ListUsersData, ListUsersErrors, ListUsersResponses, StreamLogsData, StreamLogsErrors, StreamLogsResponse, StreamLogsResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -39,6 +39,20 @@ export const getUser = <ThrowOnError extends boolean = false>(options: Options<G
  * Entries across all users, newest first, narrowed by the filters. Page through them by passing each response's `next_cursor` back as `cursor`.
  */
 export const listProgress = <ThrowOnError extends boolean = false>(options?: Options<ListProgressData, ThrowOnError>): RequestResult<ListProgressResponses, ListProgressErrors, ThrowOnError> => (options?.client ?? client).get<ListProgressResponses, ListProgressErrors, ThrowOnError>({ url: '/progress', ...options });
+
+/**
+ * Copy a progress entry to another document
+ *
+ * Appends the entry's position and percentage to the history of `document`, for the same user, so the next pull of `document` returns it. Use it when a book's hash changed, for instance after its file was edited or replaced. The copy is recorded as pushed now from the device `kosync-admin`, and is not forwarded upstream.
+ */
+export const copyProgress = <ThrowOnError extends boolean = false>(options: Options<CopyProgressData, ThrowOnError>): RequestResult<CopyProgressResponses, CopyProgressErrors, ThrowOnError> => (options.client ?? client).post<CopyProgressResponses, CopyProgressErrors, ThrowOnError>({
+    url: '/progress/{id}/copy',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * List documents with progress history
